@@ -17,6 +17,7 @@ dependencies = [
     "python-multipart==0.0.34",
     "httpx==0.28.1",
     "pillow==13.0.0",
+    "cryptography==46.0.3",
 ]
 
 [dependency-groups]

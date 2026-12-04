@@ -192,6 +192,18 @@ export interface Settings {
   metricas: Metric[];
   tg_phi_limite: number;
 }
+export type MailSecurity = 'starttls' | 'ssl' | 'ninguna';
+export interface MailSettings {
+  host: string;
+  port: number;
+  seguridad: MailSecurity;
+  usuario: string | null;
+  remitente_nombre: string;
+  remitente_email: string;
+  avisos_a: string;
+  password_guardada: boolean;
+  origen: 'panel' | 'entorno';
+}
 export interface RebuildStatus {
   pending: boolean;
   scheduled_for: string | null;

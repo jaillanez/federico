@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.schemas.public import CatalogItem, ImageOut, Page
 
@@ -243,6 +243,34 @@ class SettingsIn(BaseModel):
     whatsapp: Whatsapp
     metricas: list[Metrica] = Field(max_length=6)
     tg_phi_limite: float = Field(gt=0, le=2)
+
+
+class MailSettingsBase(BaseModel):
+    host: str = Field(min_length=1, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
+    port: int = Field(ge=1, le=65535)
+    seguridad: Literal["starttls", "ssl", "ninguna"]
+    usuario: str | None = Field(default=None, max_length=254)
+    remitente_nombre: str = Field(min_length=1, max_length=100)
+    remitente_email: EmailStr
+    avisos_a: EmailStr
+
+
+class MailSettingsIn(MailSettingsBase):
+    # Empty or missing keeps the stored password; it is never sent back by the API.
+    password: str | None = Field(default=None, max_length=200)
+
+
+class MailSettingsOut(MailSettingsBase):
+    password_guardada: bool
+    origen: Literal["panel", "entorno"]
+
+
+class MailTestIn(BaseModel):
+    para: EmailStr | None = None
+
+
+class MailTestOut(BaseModel):
+    enviado_a: str
 
 
 class RebuildOut(BaseModel):

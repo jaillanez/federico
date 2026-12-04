@@ -124,6 +124,11 @@ con el resumen y un enlace directo a la consulta.
 - **Ajustes**: teléfonos, email, número de WhatsApp (formato `549` + código de área + número, sin
   espacios), las **cifras del inicio** (solo se muestran las que tienen valor) y el límite de tg φ
   de la calculadora.
+- **Correo saliente** (abajo de Ajustes): la cuenta desde la que se mandan los avisos de consultas
+  nuevas y la confirmación a cada cliente. Con Gmail: activá la verificación en 2 pasos, creá una
+  contraseña de aplicación en myaccount.google.com/apppasswords, tocá "Usar Gmail", pegala en
+  Contraseña, guardá y tocá "Enviar mail de prueba". La contraseña se guarda cifrada y el panel
+  nunca la vuelve a mostrar.
 
 ## Si algo no funciona
 
