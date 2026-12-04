@@ -247,7 +247,7 @@ class SettingsIn(BaseModel):
 
 class MailSettingsBase(BaseModel):
     host: str = Field(min_length=1, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
-    port: int = Field(ge=1, le=65535)
+    port: int
     seguridad: Literal["starttls", "ssl", "ninguna"]
     usuario: str | None = Field(default=None, max_length=254)
     remitente_nombre: str = Field(min_length=1, max_length=100)
@@ -256,6 +256,7 @@ class MailSettingsBase(BaseModel):
 
 
 class MailSettingsIn(MailSettingsBase):
+    port: Literal[25, 465, 587, 2525]  # mail ports only
     # Empty or missing keeps the stored password; it is never sent back by the API.
     password: str | None = Field(default=None, max_length=200)
 

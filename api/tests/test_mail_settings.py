@@ -66,13 +66,29 @@ async def test_save_encrypts_and_never_returns_the_password(admin_client: AsyncC
     assert PASSWORD not in str(raw)
     assert mail_config.decrypt_password(raw["password_enc"]) == PASSWORD  # type: ignore[arg-type]
 
-    # Saving again without a password keeps the stored one.
+    # Saving again without a password keeps the stored one...
     res = await admin_client.put(
-        "/api/admin/settings/mail", json={**GMAIL, "password": "", "port": 465, "seguridad": "ssl"}
+        "/api/admin/settings/mail",
+        json={**GMAIL, "password": "", "remitente_nombre": "S.E.I.", "avisos_a": "x@example.com"},
     )
     assert res.json()["password_guardada"] is True
     cfg = await mail_config.load()
-    assert (cfg.port, cfg.seguridad, cfg.password) == (465, "ssl", PASSWORD)
+    assert (cfg.remitente_nombre, cfg.password) == ("S.E.I.", PASSWORD)
+
+    # ...but not towards another server, account or weaker security.
+    for change in ({"host": "smtp.otro.com"}, {"port": 465, "seguridad": "ssl"},
+                   {"usuario": "otra@example.com"}, {"seguridad": "ninguna"}):  # fmt: skip
+        res = await admin_client.put(
+            "/api/admin/settings/mail", json={**GMAIL, "password": None, **change}
+        )
+        assert res.status_code == 422, change
+        assert "password" in res.json()["error"]["fields"]
+    res = await admin_client.put(
+        "/api/admin/settings/mail",
+        json={**GMAIL, "port": 465, "seguridad": "ssl", "password": "nueva"},
+    )
+    assert res.status_code == 200
+    assert (await mail_config.load()).password == "nueva"
 
     # Without a user there is no password either.
     res = await admin_client.put(
@@ -89,7 +105,13 @@ async def test_settings_are_not_public(admin_client: AsyncClient, client: AsyncC
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("port", 0), ("seguridad", "tls"), ("avisos_a", "no-es-un-email"), ("host", "smtp gmail")],
+    [
+        ("port", 0),
+        ("port", 8080),
+        ("seguridad", "tls"),
+        ("avisos_a", "no-es-un-email"),
+        ("host", "smtp gmail"),
+    ],
 )
 async def test_validation(admin_client: AsyncClient, field: str, value: object) -> None:
     res = await admin_client.put("/api/admin/settings/mail", json={**GMAIL, field: value})

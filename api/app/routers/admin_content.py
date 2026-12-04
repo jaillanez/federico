@@ -344,6 +344,16 @@ async def put_mail_settings(body: MailSettingsIn, _: Admin, session: Session) ->
     if body.password:
         value["password_enc"] = mail_config.encrypt_password(body.password)
     elif value["usuario"] and previous.get("password_enc"):
+        # The stored password only follows the same account on the same server: changing where it
+        # would be sent (or weakening the encryption) requires typing it again.
+        same = all(previous.get(k) == value[k] for k in ("host", "port", "usuario", "seguridad"))
+        if not same:
+            raise ApiError(
+                422,
+                message="Cambiaste el servidor, el usuario o la seguridad: volvé a escribir la "
+                "contraseña.",
+                fields={"password": "Volvé a escribir la contraseña."},
+            )
         value["password_enc"] = previous["password_enc"]
     if row:
         row.valor = value
