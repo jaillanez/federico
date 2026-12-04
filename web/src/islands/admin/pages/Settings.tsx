@@ -3,6 +3,7 @@ import { ApiError, get, put, type Settings as S } from '../api';
 import { Btn, Card, ErrorBox, PageTitle, Spinner } from '../ui';
 import { TextField } from '../../forms/fields';
 import { notifyPublicChange } from '../AdminApp';
+import MailSettings from './MailSettings';
 
 export default function Settings() {
   const [s, setS] = useState<S | null>(null);
@@ -132,6 +133,9 @@ export default function Settings() {
           Guardar configuración
         </Btn>
       </form>
+      <div class="mt-10">
+        <MailSettings />
+      </div>
     </>
   );
 }

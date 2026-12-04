@@ -4,6 +4,7 @@ import logging
 
 from app.config import get_settings
 from app.models import Lead
+from app.services import mail_config
 from app.services.mail import Mail, send
 
 log = logging.getLogger(__name__)
@@ -16,7 +17,7 @@ GOAL_LABELS = {
 }
 
 
-def notification(lead: Lead, file_count: int) -> Mail:
+def notification(lead: Lead, file_count: int, to: str | None = None) -> Mail:
     s = get_settings()
     kind = "Diagnóstico Exprés" if lead.origen == "diagnostico" else "Contacto"
     who = lead.empresa or lead.contacto_nombre
@@ -39,7 +40,7 @@ def notification(lead: Lead, file_count: int) -> Mail:
         f"Ver la consulta en el panel: {s.public_site_url.rstrip('/')}/admin#/consultas/{lead.id}",
     ]
     return Mail(
-        to=s.mail_leads_to,
+        to=to or s.mail_leads_to,
         subject=f"Nueva consulta: {who}",
         text="\n".join(lines),
         reply_to=lead.email,
@@ -76,8 +77,13 @@ def confirmation(lead: Lead) -> Mail:
 
 async def send_lead_emails(lead: Lead, file_count: int) -> None:
     """Runs after the response; a mail failure must never lose the lead (it is already saved)."""
-    for mail in (notification(lead, file_count), confirmation(lead)):
+    try:
+        to = (await mail_config.load()).avisos_a
+    except Exception:
+        to = None
+    for mail in (notification(lead, file_count, to), confirmation(lead)):
         try:
             await send(mail)
         except Exception:
+            # Only the lead id: never the client's data.
             log.exception("could not send email for lead %s", lead.id)

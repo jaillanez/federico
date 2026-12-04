@@ -19,14 +19,19 @@ from app.schemas.admin import (
     AdminTestimonial,
     ArticleCreate,
     ArticleFields,
+    MailSettingsIn,
+    MailSettingsOut,
+    MailTestIn,
+    MailTestOut,
     Page,
     RebuildOut,
     SettingsIn,
     TestimonialCreate,
     TestimonialFields,
 )
-from app.services import storage
+from app.services import mail_config, storage
 from app.services.images import ImageError, process
+from app.services.mail import Mail, MailError, send
 from app.services.media import public_url
 from app.services.rebuild import rebuilder, request_rebuild
 from app.services.slugs import slugify, unique_slug
@@ -304,6 +309,78 @@ async def put_settings(body: SettingsIn, _: Admin, session: Session) -> Settings
     await session.commit()
     request_rebuild()
     return body
+
+
+# --- Outgoing mail (SMTP), admins only ---
+
+
+def _mail_out(cfg: mail_config.MailConfig) -> MailSettingsOut:
+    return MailSettingsOut(
+        host=cfg.host,
+        port=cfg.port,
+        seguridad=cfg.seguridad,
+        usuario=cfg.usuario,
+        remitente_nombre=cfg.remitente_nombre,
+        remitente_email=cfg.remitente_email,
+        avisos_a=cfg.avisos_a,
+        password_guardada=bool(cfg.password),
+        origen=cfg.origen,
+    )
+
+
+@router.get("/settings/mail", response_model=MailSettingsOut)
+async def get_mail_settings(_: Admin, session: Session) -> MailSettingsOut:
+    return _mail_out(await mail_config.load(session))
+
+
+@router.put("/settings/mail", response_model=MailSettingsOut)
+async def put_mail_settings(body: MailSettingsIn, _: Admin, session: Session) -> MailSettingsOut:
+    row = await session.scalar(
+        select(SiteSetting).where(SiteSetting.clave == mail_config.SETTING_KEY)
+    )
+    previous = row.valor if row and isinstance(row.valor, dict) else {}
+    value: dict[str, Any] = body.model_dump(mode="json", exclude={"password"})
+    value["usuario"] = (body.usuario or "").strip() or None
+    if body.password:
+        value["password_enc"] = mail_config.encrypt_password(body.password)
+    elif value["usuario"] and previous.get("password_enc"):
+        # The stored password only follows the same account on the same server: changing where it
+        # would be sent (or weakening the encryption) requires typing it again.
+        same = all(previous.get(k) == value[k] for k in ("host", "port", "usuario", "seguridad"))
+        if not same:
+            raise ApiError(
+                422,
+                message="Cambiaste el servidor, el usuario o la seguridad: volvé a escribir la "
+                "contraseña.",
+                fields={"password": "Volvé a escribir la contraseña."},
+            )
+        value["password_enc"] = previous["password_enc"]
+    if row:
+        row.valor = value
+    else:
+        session.add(SiteSetting(clave=mail_config.SETTING_KEY, valor=value))
+    await session.commit()
+    return _mail_out(mail_config.from_stored(value))
+
+
+@router.post("/settings/mail/test", response_model=MailTestOut)
+async def test_mail_settings(body: MailTestIn, _: Admin, session: Session) -> MailTestOut:
+    cfg = await mail_config.load(session)
+    to = str(body.para or cfg.avisos_a)
+    mail = Mail(
+        to=to,
+        subject="Prueba de correo del sitio S.E.I.",
+        text=(
+            "Este es un mensaje de prueba enviado desde el panel del sitio.\n\n"
+            "Si lo recibiste, el correo saliente está bien configurado: los avisos de consultas "
+            "nuevas y las confirmaciones a los clientes van a llegar."
+        ),
+    )
+    try:
+        await send(mail, cfg)
+    except MailError as exc:
+        raise ApiError(502, code="smtp_error", message=str(exc)) from exc
+    return MailTestOut(enviado_a=to)
 
 
 # --- Rebuild ---
