@@ -90,5 +90,10 @@ class TestimonialOut(BaseModel):
     logo_url: str | None
 
 
+class ClientOut(BaseModel):
+    nombre: str
+    logo_url: str | None
+
+
 class PublicSettings(BaseModel):
     values: dict[str, Any]

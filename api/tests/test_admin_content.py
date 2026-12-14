@@ -96,6 +96,38 @@ async def test_testimonials_crud_and_logo(admin_client: AsyncClient, client: Asy
     assert (await admin_client.get("/api/admin/testimonials")).json() == []
 
 
+async def test_clients_crud_logo_and_order(
+    admin_client: AsyncClient, client: AsyncClient, rebuilds: list[str]
+) -> None:
+    ids = []
+    for nombre, orden in (("Zonda SA", 1), ("Bodega Norte", 2), ("Oculta SRL", 0)):
+        res = await admin_client.post("/api/admin/clients", json={"nombre": nombre, "orden": orden})
+        assert res.status_code == 201
+        assert res.json()["publicado"] is False
+        ids.append(res.json()["id"])
+    assert (await client.get("/api/clients")).json() == []
+
+    for cid in ids[:2]:
+        await admin_client.patch(f"/api/admin/clients/{cid}", json={"publicado": True})
+    public = (await client.get("/api/clients")).json()
+    assert public == [
+        {"nombre": "Zonda SA", "logo_url": None},
+        {"nombre": "Bodega Norte", "logo_url": None},
+    ]
+
+    url = f"/api/admin/clients/{ids[0]}/logo"
+    first = await admin_client.post(url, files={"file": ("l.png", png(300, 100), "image/png")})
+    second = await admin_client.post(url, files={"file": ("l.png", png(300, 90), "image/png")})
+    assert second.json()["logo_url"].endswith("-400.webp")
+    assert second.json()["logo_url"] != first.json()["logo_url"]
+    bad = await admin_client.post(url, files={"file": ("l.txt", b"hola", "text/plain")})
+    assert bad.status_code == 422
+
+    assert (await admin_client.delete(f"/api/admin/clients/{ids[0]}")).status_code == 204
+    assert (await admin_client.delete(f"/api/admin/clients/{ids[0]}")).status_code == 404
+    assert [c["nombre"] for c in (await client.get("/api/clients")).json()] == ["Bodega Norte"]
+
+
 async def test_settings_roundtrip_and_validation(
     admin_client: AsyncClient, client: AsyncClient, rebuilds: list[str]
 ) -> None:

@@ -1,4 +1,4 @@
-"""Admin: articles, testimonials, site settings and site rebuild."""
+"""Admin: articles, testimonials, clients, site settings and site rebuild."""
 
 import uuid
 from datetime import UTC, datetime
@@ -12,13 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import Admin, Editor
 from app.db import get_session
 from app.errors import ApiError
-from app.models import Article, SiteSetting, Testimonial
+from app.models import Article, Client, SiteSetting, Testimonial
 from app.pagination import PageNum, PerPage, paginate
 from app.schemas.admin import (
     AdminArticle,
+    AdminClient,
     AdminTestimonial,
     ArticleCreate,
     ArticleFields,
+    ClientCreate,
+    ClientFields,
     MailSettingsIn,
     MailSettingsOut,
     MailTestIn,
@@ -277,6 +280,84 @@ async def upload_logo(
     if t.publicado:
         request_rebuild()
     return _testimonial_out(t)
+
+
+# --- Clients ---
+
+
+def _client_out(c: Client) -> AdminClient:
+    return AdminClient(
+        id=c.id,
+        nombre=c.nombre,
+        publicado=c.publicado,
+        orden=c.orden,
+        logo_url=public_url(c.logo_key) if c.logo_key else None,
+    )
+
+
+async def _get_client(session: AsyncSession, cid: uuid.UUID) -> Client:
+    c = await session.get(Client, cid)
+    if c is None:
+        raise ApiError(404, message="No encontramos ese cliente.")
+    return c
+
+
+@router.get("/clients", response_model=list[AdminClient])
+async def list_clients(_: Editor, session: Session) -> list[AdminClient]:
+    rows = await session.scalars(select(Client).order_by(Client.orden, Client.nombre))
+    return [_client_out(c) for c in rows]
+
+
+@router.post("/clients", status_code=201, response_model=AdminClient)
+async def create_client(body: ClientCreate, _: Editor, session: Session) -> AdminClient:
+    data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    c = Client(**data)
+    session.add(c)
+    await session.commit()
+    if c.publicado:
+        request_rebuild()
+    return _client_out(c)
+
+
+@router.patch("/clients/{cid}", response_model=AdminClient)
+async def update_client(
+    cid: uuid.UUID, body: ClientFields, _: Editor, session: Session
+) -> AdminClient:
+    c = await _get_client(session, cid)
+    was_public = c.publicado
+    for key, value in body.model_dump(exclude_unset=True).items():
+        if value is not None:
+            setattr(c, key, value)
+    await session.commit()
+    if was_public or c.publicado:
+        request_rebuild()
+    return _client_out(c)
+
+
+@router.delete("/clients/{cid}", status_code=204)
+async def delete_client(cid: uuid.UUID, _: Editor, session: Session) -> None:
+    c = await _get_client(session, cid)
+    was_public = c.publicado
+    await session.delete(c)
+    await session.commit()
+    await storage.delete_public_prefix(f"clients/{cid}/")
+    if was_public:
+        request_rebuild()
+
+
+@router.post("/clients/{cid}/logo", response_model=AdminClient)
+async def upload_client_logo(
+    cid: uuid.UUID, _: Editor, session: Session, file: Annotated[UploadFile, File()]
+) -> AdminClient:
+    c = await _get_client(session, cid)
+    old = c.logo_key
+    c.logo_key = await _store_image(file, f"clients/{c.id}", 400)
+    await session.commit()
+    if old:
+        await storage.delete_public_prefix(old.rsplit("-", 1)[0])
+    if c.publicado:
+        request_rebuild()
+    return _client_out(c)
 
 
 # --- Settings (admins only) ---

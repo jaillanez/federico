@@ -37,6 +37,17 @@ class Testimonial(TimestampedBase):
     orden: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
+class Client(TimestampedBase):
+    """A customer shown on the public site: name and, when there is one, its logo."""
+
+    __tablename__ = "clients"
+
+    nombre: Mapped[str] = mapped_column(String(160))
+    logo_key: Mapped[str | None] = mapped_column(String(300))
+    publicado: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    orden: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
 class SiteSetting(TimestampedBase):
     __tablename__ = "site_settings"
 

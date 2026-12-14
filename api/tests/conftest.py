@@ -90,7 +90,8 @@ async def table_names(s: AsyncSession) -> set[str]:
 
 
 CONTENT_TABLES = (
-    "project_images, projects, service_categories, sectors, articles, testimonials, site_settings"
+    "project_images, projects, service_categories, sectors, articles, testimonials, "
+    "clients, site_settings"
 )
 
 

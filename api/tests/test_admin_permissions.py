@@ -53,7 +53,7 @@ async def test_editors_cannot_reach_admin_only_routes(
 
 @pytest.mark.parametrize(
     "path", ["/api/admin/projects", "/api/admin/articles", "/api/admin/testimonials",
-             "/api/admin/catalog", "/api/admin/rebuild"],
+             "/api/admin/clients", "/api/admin/catalog", "/api/admin/rebuild"],
 )  # fmt: skip
 async def test_editors_can_manage_content(editor_client: AsyncClient, path: str) -> None:
     assert (await editor_client.get(path)).status_code == 200

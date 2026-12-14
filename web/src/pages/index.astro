@@ -7,18 +7,20 @@ import CardGrid from '@/components/CardGrid.astro';
 import Counters from '@/components/Counters.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
+import ClientsGrid from '@/components/ClientsGrid.astro';
 import Pending from '@/components/Pending.astro';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/Icon.astro';
-import { getArticles, getProjects, getSiteData, getTestimonials } from '@/lib/api';
+import { getArticles, getClients, getProjects, getSiteData, getTestimonials } from '@/lib/api';
 import { SECTORES } from '@/lib/sectores';
 
 const page = await getPage('inicio');
-const [{ metrics }, projects, articles, testimonials] = await Promise.all([
+const [{ metrics }, projects, articles, testimonials, clients] = await Promise.all([
   getSiteData(),
   getProjects(),
   getArticles(),
   getTestimonials(),
+  getClients(),
 ]);
 const featured = (projects.filter((p) => p.destacado).length ? projects.filter((p) => p.destacado) : projects).slice(
   0,
@@ -120,8 +122,19 @@ const hasMetrics = metrics.some((m) => typeof m.valor === 'number');
     </ul>
   </Section>
 
+  {clients.length > 0 && (
+    <Section id="clientes" title="Empresas que confían en nuestro trabajo" eyebrow="Clientes">
+      <ClientsGrid clients={clients} />
+    </Section>
+  )}
+
   {testimonials.length > 0 ? (
-    <Section id="testimonios" title="Lo que dicen nuestros clientes" eyebrow="Testimonios">
+    <Section
+      id="testimonios"
+      tone={clients.length > 0 ? 'surface' : 'white'}
+      title="Lo que dicen nuestros clientes"
+      eyebrow="Testimonios"
+    >
       <ul class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {testimonials.map((t) => (
           <li class="reveal">
@@ -145,7 +158,12 @@ const hasMetrics = metrics.some((m) => typeof m.valor === 'number');
   )}
 
   {latest.length > 0 && (
-    <Section id="articulos" tone="surface" title="Últimos artículos" eyebrow="Para decidir con información">
+    <Section
+      id="articulos"
+      tone={clients.length > 0 && testimonials.length > 0 ? 'white' : 'surface'}
+      title="Últimos artículos"
+      eyebrow="Para decidir con información"
+    >
       <ul class="grid gap-5 md:grid-cols-3">
         {latest.map((a) => (
           <li>

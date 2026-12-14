@@ -119,6 +119,8 @@ con el resumen y un enlace directo a la consulta.
 
 ## Otras secciones
 
+- **Clientes**: empresas que se muestran en el inicio, con su logo o solo con el nombre. Se ven al
+  marcar "Publicado"; para sacar una, desmarcalo o tocá Borrar.
 - **Testimonios**: agregá solo testimonios reales y con permiso. Se publican al marcar
   "Publicado".
 - **Ajustes**: teléfonos, email, número de WhatsApp (formato `549` + código de área + número, sin

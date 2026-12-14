@@ -14,6 +14,7 @@ from app.db import get_session
 from app.errors import ApiError
 from app.models import (
     Article,
+    Client,
     Project,
     ProjectImage,
     Sector,
@@ -26,6 +27,7 @@ from app.schemas.public import (
     ArticleDetail,
     ArticleSummary,
     CatalogItem,
+    ClientOut,
     Page,
     ProjectDetail,
     ProjectSummary,
@@ -197,7 +199,7 @@ async def get_article(slug: str, session: Session) -> ArticleDetail:
     )
 
 
-# --- Testimonials and settings ---------------------------------------------
+# --- Testimonials, clients and settings ---------------------------------------------
 
 
 @router.get("/testimonials", response_model=list[TestimonialOut])
@@ -215,6 +217,17 @@ async def list_testimonials(session: Session) -> list[TestimonialOut]:
             logo_url=public_url(t.logo_key) if t.logo_key else None,
         )
         for t in rows
+    ]
+
+
+@router.get("/clients", response_model=list[ClientOut])
+async def list_clients(session: Session) -> list[ClientOut]:
+    rows = await session.scalars(
+        select(Client).where(Client.publicado.is_(True)).order_by(Client.orden, Client.nombre)
+    )
+    return [
+        ClientOut(nombre=c.nombre, logo_url=public_url(c.logo_key) if c.logo_key else None)
+        for c in rows
     ]
 
 

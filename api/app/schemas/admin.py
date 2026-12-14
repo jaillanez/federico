@@ -217,6 +217,27 @@ class AdminTestimonial(BaseModel):
     logo_url: str | None
 
 
+# --- Clients ---
+
+
+class ClientFields(BaseModel):
+    nombre: str | None = Field(default=None, min_length=2, max_length=160)
+    publicado: bool | None = None
+    orden: int | None = Field(default=None, ge=0, le=10_000)
+
+
+class ClientCreate(ClientFields):
+    nombre: str = Field(min_length=2, max_length=160)
+
+
+class AdminClient(BaseModel):
+    id: uuid.UUID
+    nombre: str
+    publicado: bool
+    orden: int
+    logo_url: str | None
+
+
 # --- Settings ---
 
 
