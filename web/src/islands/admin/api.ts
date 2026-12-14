@@ -180,6 +180,13 @@ export interface Testimonial {
   orden: number;
   logo_url: string | null;
 }
+export interface Client {
+  id: string;
+  nombre: string;
+  publicado: boolean;
+  orden: number;
+  logo_url: string | null;
+}
 export interface Metric {
   clave: string;
   etiqueta: string;

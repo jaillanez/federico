@@ -1,0 +1,36 @@
+---
+import type { Client } from '@/lib/api';
+
+interface Props {
+  clients: Client[];
+}
+const { clients } = Astro.props;
+const withLogo = clients.filter((c) => c.logo_url);
+const nameOnly = clients.filter((c) => !c.logo_url);
+---
+
+{withLogo.length > 0 && (
+  <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+    {withLogo.map((c) => (
+      <li class="flex h-28 items-center justify-center rounded-card border border-line bg-white p-4">
+        <img
+          src={c.logo_url as string}
+          alt={c.nombre}
+          title={c.nombre}
+          width="200"
+          height="80"
+          loading="lazy"
+          decoding="async"
+          class="h-full w-full object-contain"
+        />
+      </li>
+    ))}
+  </ul>
+)}
+{nameOnly.length > 0 && (
+  <ul class:list={['flex flex-wrap gap-2', withLogo.length > 0 && 'mt-6']}>
+    {nameOnly.map((c) => (
+      <li class="rounded-full border border-line bg-surface px-4 py-1.5 text-sm font-medium text-ink">{c.nombre}</li>
+    ))}
+  </ul>
+)}

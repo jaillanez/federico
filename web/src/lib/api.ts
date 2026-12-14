@@ -71,6 +71,10 @@ export interface Testimonial {
   texto: string;
   logo_url: string | null;
 }
+export interface Client {
+  nombre: string;
+  logo_url: string | null;
+}
 export interface Metric {
   clave: string;
   etiqueta: string;
@@ -132,6 +136,7 @@ export const getArticles = () => once('articles', () => getAll<ArticleSummary>('
 export const getArticle = (slug: string) =>
   once(`article:${slug}`, () => get<ArticleDetail | null>(`/articles/${encodeURIComponent(slug)}`, null));
 export const getTestimonials = () => once('testimonials', () => get<Testimonial[]>('/testimonials', []));
+export const getClients = () => once('clients', () => get<Client[]>('/clients', []));
 
 interface PublicSettings {
   values: {

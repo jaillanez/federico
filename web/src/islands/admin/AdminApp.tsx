@@ -12,6 +12,7 @@ import ProjectEditor from './pages/ProjectEditor';
 import ArticlesPage from './pages/Articles';
 import ArticleEditor from './pages/ArticleEditor';
 import TestimonialsPage from './pages/Testimonials';
+import ClientsPage from './pages/Clients';
 import SettingsPage from './pages/Settings';
 
 /** Pages call this after saving public content; the banner then follows the rebuild. */
@@ -22,6 +23,12 @@ const NAV = [
   { href: '/consultas', label: 'Consultas', icon: 'M4 6h16v12H4V6Zm0 0 8 7 8-7', admin: true },
   { href: '/obras', label: 'Obras', icon: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z', admin: false },
   { href: '/articulos', label: 'Artículos', icon: 'M6 3h9l4 4v14H6V3Zm3 7h7m-7 4h7m-7 4h4', admin: false },
+  {
+    href: '/clientes',
+    label: 'Clientes',
+    icon: 'M4 21V5l8-3v19M12 9h8v12M4 21h17M7 8h2m-2 4h2m-2 4h2m6-3h2m-2 4h2',
+    admin: false,
+  },
   { href: '/testimonios', label: 'Testimonios', icon: 'M4 5h16v11H8l-4 4V5Z', admin: false },
   {
     href: '/configuracion',
@@ -136,6 +143,9 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
       break;
     case '/articulos':
       page = id ? <ArticleEditor id={id} /> : <ArticlesPage />;
+      break;
+    case '/clientes':
+      page = <ClientsPage />;
       break;
     case '/testimonios':
       page = <TestimonialsPage />;

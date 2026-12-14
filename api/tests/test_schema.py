@@ -16,6 +16,7 @@ EXPECTED_TABLES = {
     "lead_notes",
     "articles",
     "testimonials",
+    "clients",  # customers shown on the home page
     "site_settings",
     "admin_sessions",  # phase 4: server-side panel sessions
 }
